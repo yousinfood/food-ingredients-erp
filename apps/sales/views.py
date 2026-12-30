@@ -205,13 +205,13 @@ def customer_delete(request, pk):
 
 
 def sales_order_list(request):
-    orders = SalesOrder.objects.select_related("customer").prefetch_related("items")
+    orders = SalesOrder.objects.select_related("customer").prefetch_related("items__product")
     dashboard_filter = request.GET.get("dashboard", "").strip()
     dashboard_label = None
     if dashboard_filter:
         filtered = queryset_for_dashboard_filter(dashboard_filter)
         if filtered is not None:
-            orders = filtered.select_related("customer").prefetch_related("items")
+            orders = filtered.select_related("customer").prefetch_related("items__product")
             dashboard_label = DASHBOARD_FILTER_LABELS.get(dashboard_filter)
     status = request.GET.get("status")
     if status and not dashboard_filter:
