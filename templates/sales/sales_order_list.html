@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load sales_order_list_tags %}
 
 {% block title %}銷售訂單 - 食品原料 ERP{% endblock %}
 
@@ -69,35 +70,39 @@
         </td>
         <td>
           {% if order.items.all %}
-          <table>
+          <table class="order-list-lines">
             <thead>
               <tr>
                 <th>品項</th>
                 <th>數量</th>
-                <th>單價</th>
-                <th>小計</th>
+                <th class="col-money">單價</th>
+                <th class="col-money">小計</th>
               </tr>
             </thead>
             <tbody>
               {% for item in order.items.all %}
+              {% with unit_price=item|order_line_unit_price %}
               <tr>
                 <td>{{ item.product.name }}</td>
                 <td>{{ item.quantity|floatformat:-3 }}</td>
-                <td>
-                  {% if item.unit_price is not None %}
-                    ${{ item.unit_price|floatformat:2 }}
+                <td class="col-money">
+                  {% if unit_price is not None %}
+                    ${{ unit_price|floatformat:2 }}
                   {% else %}
                     未填
                   {% endif %}
                 </td>
-                <td>
-                  {% if item.unit_price is not None %}
-                    ${{ item.line_total|floatformat:0 }}
+                <td class="col-money">
+                  {% with subtotal=item|order_line_subtotal %}
+                  {% if subtotal is not None %}
+                    ${{ subtotal|floatformat:2 }}
                   {% else %}
                     未填
                   {% endif %}
+                  {% endwith %}
                 </td>
               </tr>
+              {% endwith %}
               {% endfor %}
             </tbody>
           </table>
@@ -108,12 +113,14 @@
         <td><span class="badge badge-info">{{ order.get_status_display }}</span></td>
         <td>{{ order.order_date }}</td>
         <td>{{ order.delivery_date|default:"-" }}</td>
-        <td>
-          {% if order.items.all %}
-            ${{ order.total_amount|floatformat:0 }}
+        <td class="col-money">
+          {% with order_total=order|order_display_total %}
+          {% if order_total is not None %}
+            <strong>${{ order_total|floatformat:2 }}</strong>
           {% else %}
             未填
           {% endif %}
+          {% endwith %}
         </td>
         <td><a href="{% url 'sales:sales_order_detail' order.pk %}">詳情 →</a></td>
       </tr>

@@ -125,6 +125,28 @@ thead th {
 tbody td { padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--border); }
 tbody tr:hover { background: #f8fafc; }
 
+.order-list-lines {
+  width: 100%;
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+}
+
+.order-list-lines thead th {
+  font-size: 0.72rem;
+  padding: 0.35rem 0.45rem;
+}
+
+.order-list-lines tbody td {
+  padding: 0.35rem 0.45rem;
+  vertical-align: top;
+}
+
+.col-money {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .badge {
   display: inline-block;
   padding: 0.15rem 0.55rem;
