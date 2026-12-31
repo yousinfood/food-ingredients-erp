@@ -12,6 +12,19 @@ from apps.inventory.packaging import parse_packaging_spec
 DEFAULT_EXCEL_PATH = settings.BASE_DIR / "data" / "有信ERP.xlsx"
 PRODUCT_SHEET = "產品資料"
 
+# 試算表「產品資料」K 欄「售價」空白時，依品名寫入標準售價（其餘商品仍以 Sheet／既有 ERP 為準）
+FALLBACK_STANDARD_PRICES_BY_NAME: dict[str, Decimal] = {
+    "有信1號": Decimal("850"),
+    "有信2號": Decimal("830"),
+    "有信3號": Decimal("850"),
+    "有信5號": Decimal("830"),
+    "水晶餃皮": Decimal("800"),
+    "肉圓": Decimal("830"),
+    "紅有信1號": Decimal("850"),
+    "紅有信S": Decimal("700"),
+    "紅有信2": Decimal("700"),
+}
+
 def category_from_sheet_row(sku: str, category: str) -> str:
     """僅用於「新建」Product；更新既有商品時 execute_import 不寫入 category。"""
     return category or ""
@@ -30,6 +43,7 @@ HEADER_ALIASES = {
     "is_active": ("啟用",),
     "notes": ("備註",),
     "unit_cost": ("成本",),
+    "standard_price": ("售價",),
 }
 
 SALES_UNIT_MAP = {
@@ -116,6 +130,17 @@ def _parse_decimal(value):
         return Decimal(str(value))
     except (InvalidOperation, ValueError):
         return None
+
+
+def _standard_price_for_import(row: dict, *, existing: Product | None) -> Decimal | None:
+    """回傳要寫入的標準售價；None 表示不變更既有 ERP 值。"""
+    sheet = row.get("standard_price")
+    if sheet is not None and sheet > 0:
+        return sheet
+    fallback = FALLBACK_STANDARD_PRICES_BY_NAME.get(row["name"])
+    if fallback is not None:
+        return fallback
+    return None
 
 
 def _header_map(header_row) -> dict[str, int]:
@@ -231,6 +256,7 @@ def parse_product_rows(rows) -> ProductImportReport:
                 "is_active": _bool_from_sheet(_cell(cells, headers.get("is_active")), default=True),
                 "notes": _norm(_cell(cells, headers.get("notes"))) or "",
                 "unit_cost": _parse_decimal(_cell(cells, headers.get("unit_cost"))),
+                "standard_price": _parse_decimal(_cell(cells, headers.get("standard_price"))),
                 "product_kind": Product.ProductKind.DUAL if can_be_raw else Product.ProductKind.FINISHED,
                 "packaging": _packaging_from_row(spec=spec, unit_label=unit_label),
             }
@@ -291,6 +317,10 @@ def execute_import(report: ProductImportReport) -> ProductImportReport:
             if existing is None:
                 defaults["category"] = category_from_sheet_row(row["sku"], row["category"])
                 defaults["unit"] = _map_inventory_unit(row["unit_label"])
+
+            standard_price = _standard_price_for_import(row, existing=existing)
+            if standard_price is not None:
+                defaults["standard_price"] = standard_price
 
             product, created = Product.objects.update_or_create(
                 sku=row["sku"],
