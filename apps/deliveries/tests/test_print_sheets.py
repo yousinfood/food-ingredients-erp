@@ -1,6 +1,7 @@
 from decimal import Decimal
 from pathlib import Path
 
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -14,6 +15,8 @@ PROOF_DIR = Path(__file__).resolve().parents[3] / "agent-tools"
 
 class DeliveryPrintSheetTests(TestCase):
     def setUp(self):
+        self.user = User.objects.create_user(username="print-user", password="test-pass-123")
+        self.client.force_login(self.user)
         self.today = timezone.localdate()
         self.customer_mingbai = Customer.objects.create(
             code="CUS-S019",

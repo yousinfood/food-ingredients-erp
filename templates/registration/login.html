@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登入 · 有信接單</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      font-size: 18px;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      padding: 1.75rem 1.5rem 1.5rem;
+      background: #fff;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.75rem;
+      font-weight: 800;
+      text-align: center;
+    }
+    .login-sub {
+      margin: 0 0 1.25rem;
+      text-align: center;
+      color: #64748b;
+      font-size: 1rem;
+    }
+    label {
+      display: block;
+      margin: 0.85rem 0 0.35rem;
+      font-weight: 700;
+      font-size: 1.0625rem;
+    }
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      min-height: 52px;
+      padding: 0.65rem 0.85rem;
+      font-size: 1.125rem;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+    }
+    button[type="submit"] {
+      width: 100%;
+      min-height: 56px;
+      margin-top: 1.25rem;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fff;
+      background: #0f766e;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .errorlist {
+      margin: 0.75rem 0 0;
+      padding: 0.75rem 1rem;
+      list-style: none;
+      background: #fef2f2;
+      color: #b91c1c;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main class="login-card">
+    <h1>有信接單</h1>
+    <p class="login-sub">登入後記住，現場平板不必反覆輸入</p>
+    <form method="post" action="{% url 'login' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% if form.non_field_errors %}
+        <ul class="errorlist">
+          {% for err in form.non_field_errors %}<li>{{ err }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      <label for="id_username">帳號</label>
+      {{ form.username }}
+      <label for="id_password">密碼</label>
+      {{ form.password }}
+      <button type="submit">登入</button>
+    </form>
+  </main>
+</body>
+</html>

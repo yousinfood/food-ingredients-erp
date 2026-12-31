@@ -57,6 +57,7 @@ class DeliveryFlowTests(TestCase):
             product=self.product,
             quantity=Decimal("5"),
             unit_price=Decimal("100"),
+            sale_price_snapshot=Decimal("100"),
         )
         return order
 
@@ -120,13 +121,11 @@ class DeliveryFlowTests(TestCase):
         )
         self.assertEqual(sequences, [order2.pk, order1.pk])
 
-    def test_anonymous_can_view_delivery_list(self):
-        order = self._order(self.customer_a)
+    def test_anonymous_delivery_list_redirects_to_login(self):
         url = reverse("deliveries:delivery_list")
         response = self.client.get(url)
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, order.customer.name)
-        self.assertContains(response, order.order_no)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response.url)
 
     def test_create_trip_via_post_redirects_to_detail(self):
         self.client.login(username="driver", password="test-pass-123")
