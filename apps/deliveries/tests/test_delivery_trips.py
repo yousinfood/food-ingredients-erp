@@ -166,6 +166,8 @@ class DeliveryFlowTests(TestCase):
 
     def test_trip_detail_shows_customer_and_items(self):
         self.client.login(username="driver", password="test-pass-123")
+        self.product.standard_price = Decimal("100")
+        self.product.save(update_fields=["standard_price"])
         order = self._order(self.customer_a)
         trip = create_delivery_trip([order.pk], trip_date=self.today)
         response = self.client.get(reverse("deliveries:trip_detail", args=[trip.pk]))
@@ -173,3 +175,7 @@ class DeliveryFlowTests(TestCase):
         self.assertContains(response, "華都小籠包")
         self.assertContains(response, "紅有信2")
         self.assertContains(response, "準備中")
+        self.assertContains(response, "全部應收合計")
+        self.assertContains(response, "$500.00")
+        self.assertContains(response, "收現")
+        self.assertContains(response, "簽名")

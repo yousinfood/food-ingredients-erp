@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from decimal import Decimal
 
 from django.shortcuts import get_object_or_404, render
@@ -21,29 +20,17 @@ from apps.deliveries.services import trip_detail_context
 from apps.sales.models import SalesOrder
 
 
-@dataclass
-class _LineRow:
-    product_name: str
-    pack_count: str
-    unit_price: Decimal
-    subtotal: Decimal
-
-
-def _lines_for_order(order: SalesOrder) -> list[_LineRow]:
-    rows: list[_LineRow] = []
+def _line_dicts_for_order(order: SalesOrder) -> list[dict]:
+    rows: list[dict] = []
     for item in order.items.all():
-        unit = line_unit_price(item, order)
-        sub = line_subtotal(item, order)
-        if unit is None or sub is None:
-            continue
         name = item.product.name if item.product_id else "商品"
         rows.append(
-            _LineRow(
-                product_name=name,
-                pack_count=line_pack_count(item),
-                unit_price=unit,
-                subtotal=sub,
-            )
+            {
+                "product_name": name,
+                "pack_count": line_pack_count(item),
+                "unit_price": line_unit_price(item, order),
+                "subtotal": line_subtotal(item, order),
+            }
         )
     return rows
 
@@ -53,8 +40,8 @@ def _route_stop_context(trip_order) -> dict | None:
     total = order_total(order)
     if total is None:
         total = Decimal("0")
-    line_rows = _lines_for_order(order)
-    simple_lines = [{"product_name": r.product_name, "pack_count": r.pack_count} for r in line_rows]
+    line_rows = _line_dicts_for_order(order)
+    simple_lines = [{"product_name": r["product_name"], "pack_count": r["pack_count"]} for r in line_rows]
     return {
         "sequence": trip_order.sequence,
         "customer_name": order.customer.name,
@@ -94,12 +81,10 @@ def build_receipts_context(
         if addons_only and not trip_order.addon_label:
             continue
         order = trip_order.sales_order
-        total = order_total(order)
-        if total is None:
-            continue
-        line_rows = _lines_for_order(order)
+        line_rows = _line_dicts_for_order(order)
         if not line_rows:
             continue
+        total = order_total(order)
         receipts.append(
             {
                 "date": trip.trip_date,

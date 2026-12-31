@@ -6,11 +6,11 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from apps.deliveries.models import DeliveryTrip, DeliveryTripOrder
 from apps.sales.models import SalesOrder
+from apps.deliveries.print_helpers import trip_grand_total
 from apps.deliveries.services import (
     TripCreationError,
     add_order_to_trip,
     attach_delivery_order_display,
-    build_order_summary,
     create_delivery_trip,
     orders_for_delivery_date,
     parse_delivery_date,
@@ -107,8 +107,10 @@ def trip_detail(request, trip_id):
     ctx = trip_detail_context(trip)
     for trip_order in ctx["trip_orders"]:
         order = trip_order.sales_order
-        trip_order.summary_lines = build_order_summary(order)
-        trip_order.display_address = order.shipping_address or order.customer.address
+        attach_delivery_order_display(order)
+        trip_order.display_address = order.display_address
+        trip_order.display_phone = order.display_phone
+        trip_order.display_total = order.display_total
 
     pull_orders = []
     if trip.status in (DeliveryTrip.Status.PREPARING, DeliveryTrip.Status.DEPARTED):
@@ -121,7 +123,11 @@ def trip_detail(request, trip_id):
     return render(
         request,
         "deliveries/trip_detail.html",
-        {**ctx, "pull_orders": pull_orders},
+        {
+            **ctx,
+            "pull_orders": pull_orders,
+            "grand_total": trip_grand_total(ctx["trip_orders"]),
+        },
     )
 
 

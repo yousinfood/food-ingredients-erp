@@ -1,4 +1,5 @@
 {% extends "touch_base.html" %}
+{% load sales_order_list_tags %}
 
 {% block title %}第一趟出車 · {{ trip.trip_code }}{% endblock %}
 
@@ -23,6 +24,18 @@
     font-weight: 700;
     color: #0f766e;
     text-decoration: none;
+  }
+
+  .trip-grand-total {
+    margin-bottom: 1rem;
+    padding: 1rem 1.25rem;
+    font-size: 1.75rem;
+    font-weight: 800;
+    text-align: center;
+    color: #0f172a;
+    background: #fef9c3;
+    border: 3px solid #ca8a04;
+    border-radius: 14px;
   }
 
   .trip-head {
@@ -73,7 +86,7 @@
   }
 
   .trip-stop-seq {
-    font-size: 1.125rem;
+    font-size: 1.25rem;
     font-weight: 800;
     color: #0f766e;
     margin-bottom: 0.35rem;
@@ -88,21 +101,66 @@
     overflow-wrap: anywhere;
   }
 
-  .trip-stop-region,
-  .trip-stop-address,
-  .trip-stop-order,
-  .trip-stop-items li {
+  .trip-stop-phone,
+  .trip-stop-address {
     font-size: 1.125rem;
     line-height: 1.45;
     color: #334155;
     overflow-wrap: anywhere;
     word-break: keep-all;
+    margin-bottom: 0.25rem;
   }
 
-  .trip-stop-items {
-    margin: 0.5rem 0 0;
-    padding: 0;
-    list-style: none;
+  .trip-stop-lines {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.65rem 0 0;
+    font-size: 1.0625rem;
+  }
+
+  .trip-stop-lines th,
+  .trip-stop-lines td {
+    border: 1px solid #cbd5e1;
+    padding: 0.45rem 0.5rem;
+    text-align: left;
+  }
+
+  .trip-stop-lines th {
+    font-weight: 800;
+    background: #f8fafc;
+  }
+
+  .trip-stop-lines .col-money {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .trip-stop-collect {
+    margin-top: 0.75rem;
+    padding: 0.65rem 0.75rem;
+    font-size: 1.75rem;
+    font-weight: 800;
+    text-align: center;
+    border: 3px solid #0f172a;
+    border-radius: 10px;
+  }
+
+  .trip-stop-pay {
+    margin-top: 0.65rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .trip-stop-sign {
+    margin-top: 0.75rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .trip-stop-sign-line {
+    margin-top: 0.5rem;
+    min-height: 2.5rem;
+    border-bottom: 2px solid #0f172a;
   }
 
   .trip-print-bar {
@@ -133,6 +191,11 @@
 <main class="trip-page">
   <a href="{% url 'deliveries:delivery_list' %}?date={{ trip.trip_date|date:'Y-m-d' }}" class="trip-back">← 返回全部出貨單</a>
 
+  <div class="trip-grand-total" aria-label="全部應收合計">
+    全部應收合計
+    {% if grand_total is not None %}${{ grand_total|floatformat:2 }}{% else %}未填{% endif %}
+  </div>
+
   <header class="trip-head">
     <h1>第 {{ trip.trip_number }} 趟出車</h1>
     <div class="trip-head-meta">
@@ -144,20 +207,50 @@
 
   <div class="trip-stop-list">
     {% for trip_order in trip_orders %}
+      {% with order=trip_order.sales_order %}
       <article class="trip-stop">
         <div class="trip-stop-seq">{% if trip_order.addon_label %}{{ trip_order.addon_label }}{% else %}{{ trip_order.sequence }}{% endif %}.</div>
-        <div class="trip-stop-name">{{ trip_order.sales_order.customer.name }}</div>
-        {% if trip_order.sales_order.customer.region %}
-          <div class="trip-stop-region">{{ trip_order.sales_order.customer.region }}</div>
+        <div class="trip-stop-name">{{ order.customer.name }}</div>
+        <div class="trip-stop-phone">電話 {{ trip_order.display_phone }}</div>
+        <div class="trip-stop-address">地址 {{ trip_order.display_address|default:"尚無地址" }}</div>
+        {% if order.items.all %}
+        <table class="trip-stop-lines">
+          <thead>
+            <tr>
+              <th>品名</th>
+              <th>包數</th>
+              <th class="col-money">單價</th>
+              <th class="col-money">小計</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in order.items.all %}
+            {% with unit_price=item|order_line_unit_price:order %}
+            <tr>
+              <td>{{ item.product.name }}</td>
+              <td>{{ item.quantity|floatformat:-3 }}</td>
+              <td class="col-money">
+                {% if unit_price is not None %}${{ unit_price|floatformat:2 }}{% else %}未填{% endif %}
+              </td>
+              <td class="col-money">
+                {% with subtotal=item|order_line_subtotal:order %}
+                {% if subtotal is not None %}${{ subtotal|floatformat:2 }}{% else %}未填{% endif %}
+                {% endwith %}
+              </td>
+            </tr>
+            {% endwith %}
+            {% endfor %}
+          </tbody>
+        </table>
         {% endif %}
-        <div class="trip-stop-address">{{ trip_order.display_address|default:"尚無地址" }}</div>
-        <div class="trip-stop-order">訂單 {{ trip_order.sales_order.order_no }}</div>
-        <ul class="trip-stop-items">
-          {% for line in trip_order.summary_lines %}
-            <li>{{ line }}</li>
-          {% endfor %}
-        </ul>
+        <div class="trip-stop-collect">
+          收款
+          {% if trip_order.display_total is not None %}${{ trip_order.display_total|floatformat:2 }}{% else %}未填{% endif %}
+        </div>
+        <div class="trip-stop-pay">□ 收現　　□ 簽帳</div>
+        <div class="trip-stop-sign">簽名<div class="trip-stop-sign-line"></div></div>
       </article>
+      {% endwith %}
     {% endfor %}
   </div>
 

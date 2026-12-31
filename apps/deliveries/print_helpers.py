@@ -41,3 +41,13 @@ def line_subtotal(item: SalesOrderItem, order: SalesOrder) -> Decimal | None:
 
 def order_total(order: SalesOrder) -> Decimal | None:
     return order_display_total(order)
+
+
+def trip_grand_total(trip_orders) -> Decimal | None:
+    total = Decimal("0")
+    for trip_order in trip_orders:
+        amount = order_total(trip_order.sales_order)
+        if amount is None:
+            return None
+        total += amount
+    return total

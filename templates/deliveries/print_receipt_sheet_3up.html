@@ -26,18 +26,18 @@
     border-bottom: none;
   }
   .r-shop {
-    font-size: 16pt;
+    font-size: 18pt;
     font-weight: 800;
     text-align: center;
     margin: 0 0 2mm;
   }
   .r-seq {
-    font-size: 14pt;
+    font-size: 15pt;
     font-weight: 800;
     color: #000;
   }
   .r-meta {
-    font-size: 11pt;
+    font-size: 12.5pt;
     font-weight: 600;
     margin: 0.5mm 0;
     line-height: 1.35;
@@ -45,7 +45,7 @@
   .r-lines {
     width: 100%;
     border-collapse: collapse;
-    font-size: 10.5pt;
+    font-size: 12pt;
     margin: 2mm 0;
   }
   .r-lines th, .r-lines td {
@@ -56,20 +56,20 @@
   .r-lines .num { text-align: right; font-variant-numeric: tabular-nums; }
   .r-total {
     text-align: center;
-    font-size: 20pt;
+    font-size: 24pt;
     font-weight: 800;
     margin: 2mm 0;
     border: 3px solid #000;
     padding: 2mm;
   }
   .r-pay {
-    font-size: 12pt;
+    font-size: 14pt;
     font-weight: 700;
     margin: 2mm 0 0;
   }
   .r-sign {
     margin-top: auto;
-    font-size: 11pt;
+    font-size: 12.5pt;
     font-weight: 700;
   }
   .r-sign-line {
@@ -99,13 +99,13 @@
             <tr>
               <td>{{ line.product_name }}</td>
               <td class="num">{{ line.pack_count }}</td>
-              <td class="num">${{ line.unit_price|floatformat:2 }}</td>
-              <td class="num">${{ line.subtotal|floatformat:2 }}</td>
+              <td class="num">{% if line.unit_price is not None %}${{ line.unit_price|floatformat:2 }}{% else %}未填{% endif %}</td>
+              <td class="num">{% if line.subtotal is not None %}${{ line.subtotal|floatformat:2 }}{% else %}未填{% endif %}</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
-        <div class="r-total">收款 ${{ receipt.total|floatformat:2 }}</div>
+        <div class="r-total">收款 {% if receipt.total is not None %}${{ receipt.total|floatformat:2 }}{% else %}未填{% endif %}</div>
         <div class="r-pay">□ 收現　　□ 簽帳</div>
         <div class="r-sign">簽名<div class="r-sign-line"></div></div>
       </article>
