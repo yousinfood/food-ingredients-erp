@@ -81,7 +81,7 @@
             </thead>
             <tbody>
               {% for item in order.items.all %}
-              {% with unit_price=item|order_line_unit_price %}
+              {% with unit_price=item|order_line_unit_price:order %}
               <tr>
                 <td>{{ item.product.name }}</td>
                 <td>{{ item.quantity|floatformat:-3 }}</td>
@@ -93,7 +93,7 @@
                   {% endif %}
                 </td>
                 <td class="col-money">
-                  {% with subtotal=item|order_line_subtotal %}
+                  {% with subtotal=item|order_line_subtotal:order %}
                   {% if subtotal is not None %}
                     ${{ subtotal|floatformat:2 }}
                   {% else %}
