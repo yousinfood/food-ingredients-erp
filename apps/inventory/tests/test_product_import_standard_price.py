@@ -37,6 +37,27 @@ class ProductImportStandardPriceTests(TestCase):
         run_sync_from_rows(rows)
         self.assertEqual(Product.objects.get(sku="FG-SHEET").standard_price, Decimal("123.45"))
 
+    def test_standard_price_from_成本_when_售價_empty(self):
+        rows = [
+            [
+                "產品編號",
+                "產品名稱",
+                "規格",
+                "單位",
+                "是否販售",
+                "可做原料",
+                "啟用",
+                "備註",
+                "成本",
+                "售價",
+            ],
+            ["FG0021", "活力Q6", "", "包", "✓", "✗", "✓", "", "380", ""],
+        ]
+        run_sync_from_rows(rows)
+        product = Product.objects.get(sku="FG0021")
+        self.assertEqual(product.unit_cost, Decimal("380"))
+        self.assertEqual(product.standard_price, Decimal("380"))
+
     def test_fallback_when_售價_empty(self):
         rows = [
             ["產品編號", "產品名稱", "單位", "是否販售", "可做原料", "啟用", "售價"],

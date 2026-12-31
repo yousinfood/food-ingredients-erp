@@ -137,6 +137,10 @@ def _standard_price_for_import(row: dict, *, existing: Product | None) -> Decima
     sheet = row.get("standard_price")
     if sheet is not None and sheet > 0:
         return sheet
+    # 試算表「售價」多在 L 欄；現場常把售價填在 K 欄「成本」，售價格空白時沿用成本欄數字。
+    cost = row.get("unit_cost")
+    if cost is not None and cost > 0:
+        return cost
     fallback = FALLBACK_STANDARD_PRICES_BY_NAME.get(row["name"])
     if fallback is not None:
         return fallback
