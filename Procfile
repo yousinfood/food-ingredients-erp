@@ -1,1 +1,1 @@
-web: python manage.py migrate --noinput && python manage.py ensure_deploy_superuser && gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 4 --timeout 30
+web: python manage.py migrate --noinput && python manage.py ensure_deploy_superuser && (python manage.py sync_products_from_google_sheet || true) && gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 4 --timeout 30

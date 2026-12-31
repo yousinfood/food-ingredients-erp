@@ -94,6 +94,19 @@ def total_item_quantity(order: SalesOrder) -> Decimal:
     return total
 
 
+def attach_delivery_order_display(order: SalesOrder) -> None:
+    """Phone, address, line prices and order total (same rules as sales order list)."""
+    from apps.deliveries.print_helpers import (
+        order_display_address,
+        order_display_phone,
+        order_total,
+    )
+
+    order.display_phone = order_display_phone(order)
+    order.display_address = order_display_address(order)
+    order.display_total = order_total(order)
+
+
 def make_trip_code(trip_date: date, trip_number: int) -> str:
     return f"TRIP-{trip_date.strftime('%Y%m%d')}-{trip_number:02d}"
 

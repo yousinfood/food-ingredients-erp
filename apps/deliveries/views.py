@@ -6,12 +6,12 @@ from django.views.decorators.http import require_GET, require_http_methods
 from apps.deliveries.models import DeliveryTrip
 from apps.deliveries.services import (
     TripCreationError,
+    attach_delivery_order_display,
     build_order_summary,
     create_delivery_trip,
     orders_for_delivery_date,
     parse_delivery_date,
     shift_delivery_date,
-    total_item_quantity,
     trip_detail_context,
 )
 
@@ -21,9 +21,7 @@ def delivery_list(request):
     selected_date = parse_delivery_date(request.GET.get("date"))
     orders = list(orders_for_delivery_date(selected_date))
     for order in orders:
-        order.summary_lines = build_order_summary(order)
-        order.total_qty = total_item_quantity(order)
-        order.display_address = order.shipping_address or order.customer.address
+        attach_delivery_order_display(order)
 
     return render(
         request,

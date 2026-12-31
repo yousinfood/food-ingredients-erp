@@ -152,6 +152,18 @@ class DeliveryFlowTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(DeliveryTrip.objects.count(), 0)
 
+    def test_delivery_list_shows_phone_unit_price_and_total(self):
+        self.client.login(username="driver", password="test-pass-123")
+        self.product.standard_price = Decimal("100")
+        self.product.save(update_fields=["standard_price"])
+        order = self._order(self.customer_a)
+        url = reverse("deliveries:delivery_list")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "06-1234567")
+        self.assertContains(response, "$100.00")
+        self.assertContains(response, "$500.00")
+
     def test_trip_detail_shows_customer_and_items(self):
         self.client.login(username="driver", password="test-pass-123")
         order = self._order(self.customer_a)
