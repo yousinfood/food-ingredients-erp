@@ -21,6 +21,7 @@ class DeliveryTrip(models.Model):
     created_at = models.DateTimeField("建立時間", auto_now_add=True)
     started_at = models.DateTimeField("出車時間", null=True, blank=True)
     completed_at = models.DateTimeField("完成時間", null=True, blank=True)
+    full_printed_at = models.DateTimeField("整份收據列印時間", null=True, blank=True)
 
     class Meta:
         verbose_name = "出車趟次"
@@ -56,6 +57,7 @@ class DeliveryTripOrder(models.Model):
         verbose_name="銷售訂單",
     )
     sequence = models.PositiveIntegerField("配送順序")
+    addon_label = models.CharField("加單序號", max_length=10, blank=True, default="")
     status = models.CharField(
         "狀態",
         max_length=20,

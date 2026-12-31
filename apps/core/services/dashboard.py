@@ -1,3 +1,4 @@
+from apps.deliveries.services import pending_delivery_count
 from apps.sales.models import SalesOrder
 
 from .dashboard_order_filters import (
@@ -18,6 +19,7 @@ def get_dashboard_stats():
         .order_by("-order_date", "-created_at")[:8]
     )
     return {
+        "pending_delivery_count": pending_delivery_count(),
         "deliveries_today": deliveries_today,
         "undelivered_today": undelivered_today,
         "pending_collection_today": "—",

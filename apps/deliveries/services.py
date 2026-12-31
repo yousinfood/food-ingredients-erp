@@ -179,6 +179,90 @@ def create_delivery_trip(order_ids: list[int], trip_date: date | None = None) ->
     return trip
 
 
+def assigned_sales_order_ids():
+    return DeliveryTripOrder.objects.filter(
+        delivery_trip__status__in=ACTIVE_TRIP_STATUSES,
+    ).values_list("sales_order_id", flat=True)
+
+
+def pending_delivery_orders():
+    return (
+        SalesOrder.objects.filter(
+            status__in=DELIVERABLE_STATUSES,
+            delivery_date__isnull=False,
+        )
+        .exclude(pk__in=assigned_sales_order_ids())
+        .select_related("customer")
+        .prefetch_related(
+            Prefetch(
+                "items",
+                queryset=SalesOrderItem.objects.select_related("product").order_by("pk"),
+            )
+        )
+        .order_by("delivery_date", "customer__name", "order_no")
+    )
+
+
+def pending_delivery_count() -> int:
+    return pending_delivery_orders().count()
+
+
+def reschedule_sales_order(order: SalesOrder, new_date: date) -> None:
+    order.delivery_date = new_date
+    order.save(update_fields=["delivery_date"])
+
+
+def postpone_sales_orders(order_ids: list[int], *, base_date: date, days: int) -> int:
+    target = base_date + timedelta(days=days)
+    updated = 0
+    for order in SalesOrder.objects.filter(pk__in=order_ids):
+        reschedule_sales_order(order, target)
+        updated += 1
+    return updated
+
+
+def next_addon_label(trip: DeliveryTrip) -> str:
+    count = trip.trip_orders.exclude(addon_label="").count()
+    return f"加{count + 1}"
+
+
+@transaction.atomic
+def add_order_to_trip(trip: DeliveryTrip, order_id: int, sequence: int) -> DeliveryTripOrder:
+    if trip.status not in ACTIVE_TRIP_STATUSES:
+        raise TripCreationError("此趟出車已結束，無法加單")
+    order = SalesOrder.objects.select_for_update().filter(pk=order_id).first()
+    if order is None:
+        raise TripCreationError("找不到訂單")
+    if DeliveryTripOrder.objects.filter(sales_order=order).exists():
+        raise TripCreationError(f"訂單 {order.order_no} 已在其他出車趟次")
+    if order.status not in DELIVERABLE_STATUSES:
+        raise TripCreationError(f"訂單 {order.order_no} 目前無法出貨")
+    order.delivery_date = trip.trip_date
+    order.save(update_fields=["delivery_date"])
+    for row in trip.trip_orders.filter(sequence__gte=sequence).select_for_update().order_by("-sequence"):
+        row.sequence += 1
+        row.save(update_fields=["sequence"])
+    return DeliveryTripOrder.objects.create(
+        delivery_trip=trip,
+        sales_order=order,
+        sequence=sequence,
+        addon_label=next_addon_label(trip),
+        status=DeliveryTripOrder.Status.PENDING,
+    )
+
+
+@transaction.atomic
+def reorder_trip_orders(trip: DeliveryTrip, trip_order_ids: list[int]) -> None:
+    rows = list(trip.trip_orders.select_for_update().filter(pk__in=trip_order_ids))
+    if len(rows) != len(trip_order_ids):
+        raise TripCreationError("部分停靠順序已變更，請重新整理")
+    row_map = {row.pk: row for row in rows}
+    for index, pk in enumerate(trip_order_ids, start=1):
+        row = row_map[pk]
+        row.sequence = index
+        row.save(update_fields=["sequence"])
+
+
 def trip_detail_context(trip: DeliveryTrip) -> dict:
     trip_orders = (
         trip.trip_orders.select_related("sales_order", "sales_order__customer")

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 
 from apps.deliveries.models import DeliveryTrip
 from apps.deliveries.print_helpers import (
@@ -76,10 +77,22 @@ def build_route_sheet_context(trip: DeliveryTrip) -> dict:
     return {"trip": trip, "stops": stops, "grand_total": grand}
 
 
-def build_receipts_context(trip: DeliveryTrip) -> dict:
+def _sequence_label(trip_order) -> str:
+    if trip_order.addon_label:
+        return trip_order.addon_label
+    return str(trip_order.sequence)
+
+
+def build_receipts_context(
+    trip: DeliveryTrip,
+    *,
+    addons_only: bool = False,
+) -> dict:
     ctx = trip_detail_context(trip)
     receipts: list[dict] = []
     for trip_order in ctx["trip_orders"]:
+        if addons_only and not trip_order.addon_label:
+            continue
         order = trip_order.sales_order
         total = order_total(order)
         if total is None:
@@ -90,6 +103,7 @@ def build_receipts_context(trip: DeliveryTrip) -> dict:
         receipts.append(
             {
                 "date": trip.trip_date,
+                "sequence_label": _sequence_label(trip_order),
                 "customer_name": order.customer.name,
                 "phone": order_display_phone(order),
                 "address": order_display_address(order),
@@ -97,7 +111,10 @@ def build_receipts_context(trip: DeliveryTrip) -> dict:
                 "total": total,
             }
         )
-    return {"trip": trip, "receipts": receipts}
+    pages: list[list[dict]] = []
+    for index in range(0, len(receipts), 3):
+        pages.append(receipts[index : index + 3])
+    return {"trip": trip, "receipts": receipts, "receipt_pages": pages}
 
 
 def _autoprint(request) -> bool:
@@ -116,13 +133,29 @@ def trip_print_route_sheet(request, trip_id: int):
     )
 
 
-def trip_print_customer_receipts(request, trip_id: int):
+def trip_print_receipt_sheet(request, trip_id: int):
+    trip = get_object_or_404(DeliveryTrip, pk=trip_id)
+    addons_only = request.GET.get("mode") == "addon"
+    if not addons_only:
+        trip.full_printed_at = timezone.now()
+        trip.save(update_fields=["full_printed_at"])
+    return render(
+        request,
+        "deliveries/print_receipt_sheet_3up.html",
+        {
+            **build_receipts_context(trip, addons_only=addons_only),
+            "autoprint": _autoprint(request),
+        },
+    )
+
+
+def trip_print_receipt_addon(request, trip_id: int):
     trip = get_object_or_404(DeliveryTrip, pk=trip_id)
     return render(
         request,
-        "deliveries/print_customer_receipts.html",
+        "deliveries/print_receipt_sheet_3up.html",
         {
-            **build_receipts_context(trip),
+            **build_receipts_context(trip, addons_only=True),
             "autoprint": _autoprint(request),
         },
     )

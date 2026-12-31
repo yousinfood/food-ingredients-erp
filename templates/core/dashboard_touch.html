@@ -602,6 +602,11 @@
 {% block body %}
 <main class="touch-main touch-home-app touch-home-app--senior">
   <div class="touch-home-app__scroll-body">
+  {% if pending_delivery_count %}
+  <a href="{% url 'deliveries:pending_delivery_list' %}" class="touch-pending-banner" style="display:block;margin:0 0 1rem;padding:0.85rem 1rem;background:#fef2f2;border:3px solid #dc2626;border-radius:14px;color:#b91c1c;font-size:clamp(26px,4vw,34px);font-weight:800;text-align:center;text-decoration:none;">
+    待出貨 {{ pending_delivery_count }} 張
+  </a>
+  {% endif %}
   <div class="touch-home-app__search-sticky">
     <h1 class="touch-home-app__title">搜尋客戶</h1>
 

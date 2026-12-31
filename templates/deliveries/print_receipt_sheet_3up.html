@@ -1,0 +1,116 @@
+{% extends "deliveries/print_base.html" %}
+
+{% block print_title %}收據 {{ trip.trip_code }}{% endblock %}
+
+{% block print_extra_css %}
+  .sheet-page {
+    page-break-after: always;
+  }
+  .sheet-page:last-child {
+    page-break-after: auto;
+  }
+  .sheet-grid {
+    display: flex;
+    flex-direction: column;
+    min-height: 270mm;
+    justify-content: space-between;
+  }
+  .receipt-slot {
+    flex: 1 1 0;
+    padding: 4mm 2mm 6mm;
+    border-bottom: 2px dashed #000;
+    display: flex;
+    flex-direction: column;
+  }
+  .receipt-slot:last-child {
+    border-bottom: none;
+  }
+  .r-shop {
+    font-size: 16pt;
+    font-weight: 800;
+    text-align: center;
+    margin: 0 0 2mm;
+  }
+  .r-seq {
+    font-size: 14pt;
+    font-weight: 800;
+    color: #000;
+  }
+  .r-meta {
+    font-size: 11pt;
+    font-weight: 600;
+    margin: 0.5mm 0;
+    line-height: 1.35;
+  }
+  .r-lines {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5pt;
+    margin: 2mm 0;
+  }
+  .r-lines th, .r-lines td {
+    border: 1px solid #000;
+    padding: 1.5mm 1.5mm;
+  }
+  .r-lines th { font-weight: 800; }
+  .r-lines .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .r-total {
+    text-align: center;
+    font-size: 20pt;
+    font-weight: 800;
+    margin: 2mm 0;
+    border: 3px solid #000;
+    padding: 2mm;
+  }
+  .r-pay {
+    font-size: 12pt;
+    font-weight: 700;
+    margin: 2mm 0 0;
+  }
+  .r-sign {
+    margin-top: auto;
+    font-size: 11pt;
+    font-weight: 700;
+  }
+  .r-sign-line {
+    margin-top: 6mm;
+    border-bottom: 2px solid #000;
+    min-height: 10mm;
+  }
+{% endblock %}
+
+{% block print_content %}
+  {% for page in receipt_pages %}
+  <section class="sheet-page">
+    <div class="sheet-grid">
+      {% for receipt in page %}
+      <article class="receipt-slot">
+        <div class="r-shop">有信粉行 · {{ trip.trip_date|date:"n/j" }}</div>
+        <div class="r-seq">序號 {{ receipt.sequence_label }}</div>
+        <div class="r-meta"><strong>{{ receipt.customer_name }}</strong></div>
+        <div class="r-meta">電話 {{ receipt.phone }}</div>
+        <div class="r-meta">地址 {{ receipt.address }}</div>
+        <table class="r-lines">
+          <thead>
+            <tr><th>品名</th><th>包數</th><th class="num">單價</th><th class="num">小計</th></tr>
+          </thead>
+          <tbody>
+            {% for line in receipt.lines %}
+            <tr>
+              <td>{{ line.product_name }}</td>
+              <td class="num">{{ line.pack_count }}</td>
+              <td class="num">${{ line.unit_price|floatformat:2 }}</td>
+              <td class="num">${{ line.subtotal|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <div class="r-total">收款 ${{ receipt.total|floatformat:2 }}</div>
+        <div class="r-pay">□ 收現　　□ 簽帳</div>
+        <div class="r-sign">簽名<div class="r-sign-line"></div></div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+{% endblock %}

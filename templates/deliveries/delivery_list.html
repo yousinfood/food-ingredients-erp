@@ -110,6 +110,30 @@
     margin-bottom: 0.5rem;
   }
 
+  .delivery-order-seq {
+    flex-shrink: 0;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #fff;
+    background: #0f766e;
+    border-radius: 10px;
+  }
+
+  .delivery-order-card--dragging {
+    opacity: 0.55;
+  }
+
+  .delivery-drag-hint {
+    font-size: 1rem;
+    color: #64748b;
+    margin-bottom: 0.5rem;
+  }
+
   .delivery-order-name {
     font-size: 1.35rem;
     font-weight: 800;
@@ -354,21 +378,26 @@
     <a href="?date={{ next_date|date:'Y-m-d' }}">後一天 →</a>
   </nav>
 
-  <form id="delivery-form" method="post" action="{% url 'deliveries:create_trip' %}">
+  <form id="delivery-form" method="post" action="{% url 'deliveries:create_trip' %}"
+        data-reschedule-url="{% url 'deliveries:reschedule_order' %}"
+        data-trip-date="{{ selected_date|date:'Y-m-d' }}">
     {% csrf_token %}
     <input type="hidden" name="trip_date" value="{{ selected_date|date:'Y-m-d' }}">
+    <input type="hidden" name="postpone_days" id="postpone-days-input" value="">
+    <div id="postpone-ids-wrap" hidden aria-hidden="true"></div>
 
     <div class="delivery-toolbar">
       <button type="button" id="select-all-btn">全選本頁</button>
-      <button type="button" id="clear-all-btn">清除選擇</button>
     </div>
+    <p class="delivery-drag-hint">已預設全選今天。按住卡片可上下拖拉調整順序（1、2、3…）。取消勾選請選明天或後天送。</p>
 
     {% if orders %}
       <div class="delivery-order-list" id="delivery-order-list">
         {% for order in orders %}
-          <label class="delivery-order-card" data-order-card>
+          <label class="delivery-order-card" data-order-card data-order-id="{{ order.pk }}">
             <div class="delivery-order-card-top">
-              <input type="checkbox" name="order_ids" value="{{ order.pk }}" data-order-checkbox>
+              <span class="delivery-order-seq" data-seq-label>{{ forloop.counter }}</span>
+              <input type="checkbox" name="order_ids" value="{{ order.pk }}" data-order-checkbox checked>
               <div>
                 <div class="delivery-order-name">{{ order.customer.name }}</div>
                 <div class="delivery-order-meta">
@@ -427,6 +456,30 @@
       </div>
     </div>
 
+    <div class="delivery-modal" id="uncheck-postpone-modal" hidden role="dialog" aria-modal="true">
+      <div class="delivery-modal-card">
+        <h2>這張不今天送？</h2>
+        <p>請選要改到哪一天（必選才能移走）：</p>
+        <div class="delivery-modal-actions">
+          <button type="button" class="delivery-modal-confirm" data-uncheck-days="1">明天送</button>
+          <button type="button" class="delivery-modal-confirm" data-uncheck-days="2">後天送</button>
+          <button type="button" class="delivery-modal-cancel" id="uncheck-postpone-cancel">返回</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="delivery-modal" id="postpone-remaining-modal" hidden role="dialog" aria-modal="true">
+      <div class="delivery-modal-card">
+        <h2 id="postpone-remaining-title">還有 <span id="postpone-remaining-count">0</span> 張沒排</h2>
+        <p>移到明天或後天，確定嗎？</p>
+        <div class="delivery-modal-actions">
+          <button type="button" class="delivery-modal-confirm" data-postpone-remaining-days="1">移到明天</button>
+          <button type="button" class="delivery-modal-confirm" data-postpone-remaining-days="2">移到後天</button>
+          <button type="button" class="delivery-modal-cancel" id="postpone-remaining-cancel">返回修改</button>
+        </div>
+      </div>
+    </div>
+
     <div class="delivery-modal" id="confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
       <div class="delivery-modal-card">
         <h2 id="confirm-title">第一趟出車</h2>
@@ -443,84 +496,6 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
-(function () {
-  var cards = document.querySelectorAll("[data-order-card]");
-  var checkboxes = document.querySelectorAll("[data-order-checkbox]");
-  var countEl = document.getElementById("selected-count");
-  var openBtn = document.getElementById("open-confirm-btn");
-  var modal = document.getElementById("confirm-modal");
-  var cancelBtn = document.getElementById("confirm-cancel-btn");
-  var confirmOrderEl = document.getElementById("confirm-order-count");
-  var confirmCustomerEl = document.getElementById("confirm-customer-count");
-  var submitBtn = document.getElementById("confirm-submit-btn");
-  var form = document.getElementById("delivery-form");
-  var submitting = false;
-
-  function selectedBoxes() {
-    return Array.prototype.filter.call(checkboxes, function (cb) { return cb.checked; });
-  }
-
-  function uniqueCustomers(boxes) {
-    var names = {};
-    boxes.forEach(function (cb) {
-      var card = cb.closest("[data-order-card]");
-      var nameEl = card ? card.querySelector(".delivery-order-name") : null;
-      if (nameEl) names[nameEl.textContent.trim()] = true;
-    });
-    return Object.keys(names).length;
-  }
-
-  function refreshUI() {
-    var selected = selectedBoxes();
-    var count = selected.length;
-    countEl.textContent = "已選 " + count + " 張訂單";
-    openBtn.disabled = count === 0;
-    cards.forEach(function (card) {
-      var cb = card.querySelector("[data-order-checkbox]");
-      card.classList.toggle("delivery-order-card--selected", cb && cb.checked);
-    });
-  }
-
-  checkboxes.forEach(function (cb) {
-    cb.addEventListener("change", refreshUI);
-  });
-
-  document.getElementById("select-all-btn").addEventListener("click", function () {
-    checkboxes.forEach(function (cb) { cb.checked = true; });
-    refreshUI();
-  });
-
-  document.getElementById("clear-all-btn").addEventListener("click", function () {
-    checkboxes.forEach(function (cb) { cb.checked = false; });
-    refreshUI();
-  });
-
-  if (openBtn) {
-    openBtn.addEventListener("click", function () {
-      var selected = selectedBoxes();
-      confirmOrderEl.textContent = "共 " + selected.length + " 張訂單";
-      confirmCustomerEl.textContent = "共 " + uniqueCustomers(selected) + " 位客戶";
-      modal.hidden = false;
-    });
-  }
-
-  if (cancelBtn) {
-    cancelBtn.addEventListener("click", function () {
-      modal.hidden = true;
-    });
-  }
-
-  if (form) {
-    form.addEventListener("submit", function () {
-      if (submitting) return false;
-      submitting = true;
-      submitBtn.disabled = true;
-      openBtn.disabled = true;
-    });
-  }
-
-  refreshUI();
-})();
-</script>
+{% load static %}
+<script src="{% static 'js/delivery_scheduling.js' %}"></script>
 {% endblock %}

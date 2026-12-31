@@ -145,7 +145,7 @@
   <div class="trip-stop-list">
     {% for trip_order in trip_orders %}
       <article class="trip-stop">
-        <div class="trip-stop-seq">{{ trip_order.sequence }}.</div>
+        <div class="trip-stop-seq">{% if trip_order.addon_label %}{{ trip_order.addon_label }}{% else %}{{ trip_order.sequence }}{% endif %}.</div>
         <div class="trip-stop-name">{{ trip_order.sales_order.customer.name }}</div>
         {% if trip_order.sales_order.customer.region %}
           <div class="trip-stop-region">{{ trip_order.sales_order.customer.region }}</div>
@@ -161,9 +161,26 @@
     {% endfor %}
   </div>
 
+  {% if pull_orders %}
+  <section style="margin-top:1.25rem;">
+    <h2 style="font-size:1.35rem;font-weight:800;">待拉回今天</h2>
+    {% for order in pull_orders %}
+    <form method="post" action="{% url 'deliveries:trip_add_order' trip.pk %}" style="margin:0.5rem 0;">
+      {% csrf_token %}
+      <input type="hidden" name="order_id" value="{{ order.pk }}">
+      <input type="hidden" name="sequence" value="{{ order_count|add:1 }}">
+      <button type="submit" style="width:100%;min-height:52px;font-size:1.125rem;font-weight:700;border-radius:12px;border:2px solid #0f766e;background:#ecfdf5;">
+        拉回 {{ order.customer.name }}（插最後）
+      </button>
+    </form>
+    {% endfor %}
+  </section>
+  {% endif %}
+
   <nav class="trip-print-bar no-print" aria-label="列印">
     <a href="{% url 'deliveries:trip_print_route' trip.pk %}?print=1" target="_blank" rel="noopener">🖨 順序出貨單（整趟一張）</a>
-    <a href="{% url 'deliveries:trip_print_receipts' trip.pk %}?print=1" target="_blank" rel="noopener">🖨 客人收據（一客一張）</a>
+    <a href="{% url 'deliveries:trip_print_receipts' trip.pk %}?print=1" target="_blank" rel="noopener">🖨 重印整份收據（A4 三格）</a>
+    <a href="{% url 'deliveries:trip_print_receipts_addon' trip.pk %}?print=1" target="_blank" rel="noopener">🖨 只印加單</a>
   </nav>
 </main>
 {% endblock %}

@@ -1,0 +1,43 @@
+{% extends "touch_base.html" %}
+{% load sales_order_list_tags %}
+
+{% block title %}待出貨訂單{% endblock %}
+
+{% block extra_head %}
+<style>
+  .pending-page { max-width: 1100px; margin: 0 auto; padding: 1rem 1rem 2rem; }
+  .pending-head h1 { font-size: 1.75rem; font-weight: 800; margin: 0 0 0.5rem; }
+  .pending-back { display: inline-block; margin-bottom: 1rem; font-weight: 700; color: #0f766e; text-decoration: none; }
+  .pending-card {
+    border: 2px solid #e2e8f0; border-radius: 14px; padding: 1rem; margin-bottom: 0.75rem; background: #fff;
+  }
+  .pending-card--due { border-color: #f87171; background: #fff7f7; }
+  .pending-name { font-size: 1.35rem; font-weight: 800; }
+  .pending-meta { font-size: 1.125rem; color: #334155; margin: 0.25rem 0; }
+  .pending-date { font-size: 1.125rem; font-weight: 800; color: #b91c1c; }
+</style>
+{% endblock %}
+
+{% block body %}
+<main class="pending-page">
+  <a href="{% url 'dashboard' %}" class="pending-back">← 返回首頁</a>
+  <header class="pending-head">
+    <h1>待出貨 {{ pending_count }} 張</h1>
+    <p>依交貨日排序，到期或已過的在最前面</p>
+  </header>
+  {% for order in orders %}
+  <article class="pending-card{% if order.delivery_date <= today %} pending-card--due{% endif %}">
+    <div class="pending-date">交貨 {{ order.delivery_date|date:"Y年n月j日" }}</div>
+    <div class="pending-name">{{ order.customer.name }}</div>
+    <div class="pending-meta">電話 {{ order.display_phone }}</div>
+    <div class="pending-meta">地址 {{ order.display_address }}</div>
+    <div class="pending-meta">{{ order.order_no }}
+      {% if order.display_total is not None %}· ${{ order.display_total|floatformat:2 }}{% endif %}
+    </div>
+    <a href="{% url 'deliveries:delivery_list' %}?date={{ order.delivery_date|date:'Y-m-d' }}">去這天排單 →</a>
+  </article>
+  {% empty %}
+  <p>目前沒有待出貨訂單</p>
+  {% endfor %}
+</main>
+{% endblock %}
