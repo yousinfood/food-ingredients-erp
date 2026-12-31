@@ -104,6 +104,28 @@
     padding: 0;
     list-style: none;
   }
+
+  .trip-print-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-top: 1.25rem;
+  }
+
+  .trip-print-bar a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 0 1rem;
+    font-size: 1.125rem;
+    font-weight: 800;
+    color: #0f766e;
+    background: #fff;
+    border: 2px solid #0f766e;
+    border-radius: 12px;
+    text-decoration: none;
+  }
 </style>
 {% endblock %}
 
@@ -138,5 +160,10 @@
       </article>
     {% endfor %}
   </div>
+
+  <nav class="trip-print-bar no-print" aria-label="列印">
+    <a href="{% url 'deliveries:trip_print_route' trip.pk %}?print=1" target="_blank" rel="noopener">🖨 順序出貨單（整趟一張）</a>
+    <a href="{% url 'deliveries:trip_print_receipts' trip.pk %}?print=1" target="_blank" rel="noopener">🖨 客人收據（一客一張）</a>
+  </nav>
 </main>
 {% endblock %}

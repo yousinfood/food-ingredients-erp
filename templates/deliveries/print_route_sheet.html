@@ -1,0 +1,104 @@
+{% extends "deliveries/print_base.html" %}
+
+{% block print_title %}順序出貨單 · {{ trip.trip_code }}{% endblock %}
+
+{% block print_extra_css %}
+  .route-doc-title {
+    margin: 0 0 0.35rem;
+    font-size: 22pt;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  .route-doc-meta {
+    margin: 0 0 1.25rem;
+    font-size: 14pt;
+    font-weight: 600;
+  }
+  .route-stop {
+    margin-bottom: 1.35rem;
+    padding-bottom: 1.1rem;
+    border-bottom: 3px solid #000;
+    page-break-inside: avoid;
+  }
+  .route-stop-head {
+    font-size: 18pt;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+  }
+  .route-stop-row {
+    font-size: 15pt;
+    margin: 0.2rem 0;
+    font-weight: 600;
+  }
+  .route-stop-label {
+    display: inline-block;
+    min-width: 3.5em;
+    font-weight: 800;
+  }
+  .route-lines {
+    width: 100%;
+    margin: 0.65rem 0 0.5rem;
+    border-collapse: collapse;
+    font-size: 15pt;
+  }
+  .route-lines th,
+  .route-lines td {
+    border: 2px solid #000;
+    padding: 0.45rem 0.55rem;
+    text-align: left;
+  }
+  .route-lines th {
+    font-weight: 800;
+    background: #f5f5f5;
+  }
+  .route-lines .num { text-align: right; font-weight: 700; }
+  .route-stop-total {
+    text-align: right;
+    font-size: 17pt;
+    font-weight: 800;
+    margin-top: 0.35rem;
+  }
+  .route-grand-total {
+    margin-top: 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 4px solid #000;
+    font-size: 20pt;
+    font-weight: 800;
+    text-align: right;
+  }
+{% endblock %}
+
+{% block print_content %}
+  <h1 class="route-doc-title">順序出貨單</h1>
+  <p class="route-doc-meta">{{ trip.trip_date|date:"Y年n月j日" }} · 第 {{ trip.trip_number }} 趟 · {{ trip.trip_code }}</p>
+
+  {% for stop in stops %}
+  <section class="route-stop">
+    <div class="route-stop-head">第 {{ stop.sequence }} 站</div>
+    <p class="route-stop-row"><span class="route-stop-label">店名</span>{{ stop.customer_name }}</p>
+    <p class="route-stop-row"><span class="route-stop-label">電話</span>{{ stop.phone }}</p>
+    <p class="route-stop-row"><span class="route-stop-label">地址</span>{{ stop.address }}</p>
+    <table class="route-lines">
+      <thead>
+        <tr>
+          <th>品名</th>
+          <th class="num">包數</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in stop.lines %}
+        <tr>
+          <td>{{ line.product_name }}</td>
+          <td class="num">{{ line.pack_count }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="route-stop-total">本站應收：${{ stop.stop_total|floatformat:2 }}</div>
+  </section>
+  {% endfor %}
+
+  <div class="route-grand-total">
+    全部站總金額合計：${{ grand_total|floatformat:2 }}
+  </div>
+{% endblock %}

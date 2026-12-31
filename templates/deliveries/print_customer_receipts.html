@@ -1,0 +1,113 @@
+{% extends "deliveries/print_base.html" %}
+
+{% block print_title %}客人收據 · {{ trip.trip_code }}{% endblock %}
+
+{% block print_extra_css %}
+  .receipt-page {
+    page-break-after: always;
+    max-width: 100%;
+  }
+  .receipt-page:last-child {
+    page-break-after: auto;
+  }
+  .receipt-shop {
+    text-align: center;
+    font-size: 24pt;
+    font-weight: 800;
+    margin: 0 0 0.35rem;
+    letter-spacing: 0.12em;
+  }
+  .receipt-title {
+    text-align: center;
+    font-size: 18pt;
+    font-weight: 800;
+    margin: 0 0 0.85rem;
+  }
+  .receipt-meta {
+    font-size: 15pt;
+    font-weight: 600;
+    margin: 0.25rem 0;
+  }
+  .receipt-meta strong {
+    display: inline-block;
+    min-width: 3.2em;
+  }
+  .receipt-lines {
+    width: 100%;
+    margin: 0.85rem 0;
+    border-collapse: collapse;
+    font-size: 14pt;
+  }
+  .receipt-lines th,
+  .receipt-lines td {
+    border: 2px solid #000;
+    padding: 0.4rem 0.5rem;
+  }
+  .receipt-lines th {
+    font-weight: 800;
+    background: #f5f5f5;
+  }
+  .receipt-lines .num {
+    text-align: right;
+    font-weight: 700;
+  }
+  .receipt-total {
+    margin: 1rem 0;
+    text-align: center;
+    font-size: 26pt;
+    font-weight: 800;
+    border: 4px solid #000;
+    padding: 0.65rem 0.5rem;
+  }
+  .receipt-sign {
+    margin-top: 2.5rem;
+    font-size: 16pt;
+    font-weight: 700;
+  }
+  .receipt-sign-line {
+    margin-top: 2.25rem;
+    border-bottom: 3px solid #000;
+    min-height: 2.5rem;
+  }
+{% endblock %}
+
+{% block print_content %}
+  {% for receipt in receipts %}
+  <article class="receipt-page">
+    <h1 class="receipt-shop">有信粉行</h1>
+    <h2 class="receipt-title">收據收費單</h2>
+    <p class="receipt-meta"><strong>日期</strong>{{ receipt.date|date:"Y年n月j日" }}</p>
+    <p class="receipt-meta"><strong>店名</strong>{{ receipt.customer_name }}</p>
+    <p class="receipt-meta"><strong>電話</strong>{{ receipt.phone }}</p>
+    <p class="receipt-meta"><strong>地址</strong>{{ receipt.address }}</p>
+
+    <table class="receipt-lines">
+      <thead>
+        <tr>
+          <th>品名</th>
+          <th class="num">包數</th>
+          <th class="num">單價</th>
+          <th class="num">小計</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in receipt.lines %}
+        <tr>
+          <td>{{ line.product_name }}</td>
+          <td class="num">{{ line.pack_count }}</td>
+          <td class="num">${{ line.unit_price|floatformat:2 }}</td>
+          <td class="num">${{ line.subtotal|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="receipt-total">總金額 ${{ receipt.total|floatformat:2 }}</div>
+
+    <div class="receipt-sign">
+      收款簽名
+      <div class="receipt-sign-line" aria-hidden="true"></div>
+    </div>
+  </article>
+  {% endfor %}
+{% endblock %}

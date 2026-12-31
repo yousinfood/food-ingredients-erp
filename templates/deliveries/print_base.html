@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block print_title %}列印{% endblock %}</title>
+  <style>
+    * { box-sizing: border-box; }
+    @page {
+      size: A4 portrait;
+      margin: 14mm 12mm;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      font-size: 15pt;
+      line-height: 1.45;
+      color: #000;
+      background: #fff;
+    }
+    .print-screen-bar {
+      padding: 0.75rem 1rem;
+      background: #f1f5f9;
+      border-bottom: 2px solid #cbd5e1;
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .print-screen-bar button {
+      min-height: 48px;
+      padding: 0 1.25rem;
+      font-size: 1.125rem;
+      font-weight: 700;
+      border-radius: 10px;
+      border: 2px solid #0f766e;
+      background: #0f766e;
+      color: #fff;
+      cursor: pointer;
+    }
+    .print-screen-bar button.secondary {
+      background: #fff;
+      color: #0f766e;
+    }
+    .print-body {
+      padding: 0;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      .print-body { padding: 0; }
+    }
+    {% block print_extra_css %}{% endblock %}
+  </style>
+</head>
+<body>
+  <div class="no-print print-screen-bar">
+    <button type="button" onclick="window.print()">列印</button>
+    <button type="button" class="secondary" onclick="window.close()">關閉</button>
+  </div>
+  <div class="print-body">
+    {% block print_content %}{% endblock %}
+  </div>
+  {% if autoprint %}
+  <script>
+    window.addEventListener("load", function () { window.print(); });
+  </script>
+  {% endif %}
+</body>
+</html>
